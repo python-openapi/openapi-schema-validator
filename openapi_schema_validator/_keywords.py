@@ -1,3 +1,4 @@
+from collections.abc import Hashable
 from typing import Any
 from typing import Iterator
 from typing import Mapping
@@ -39,6 +40,16 @@ def handle_discriminator(
         # instance is missing $propertyName
         yield ValidationError(
             f"{instance!r} does not contain discriminating property {prop_name!r}",
+            context=[],
+        )
+        return
+
+    if not isinstance(prop_value, Hashable):
+        # a JSON array or object cannot name a schema (and cannot be a
+        # mapping key: the lookup below would raise TypeError)
+        yield ValidationError(
+            f"{instance!r} discriminating property {prop_name!r} "
+            "cannot be an array or object",
             context=[],
         )
         return
