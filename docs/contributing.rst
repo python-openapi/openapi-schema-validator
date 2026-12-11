@@ -44,34 +44,32 @@ To create a development environment and install the runtime and development depe
 
    poetry install
 
-Then enter the virtual environment created by Poetry:
-
-.. code-block:: console
-
-   poetry shell
+Use ``poetry run`` to run the commands below in the virtual environment.
+You do not need to activate it or install the ``poetry shell`` plugin.
 
 Static checks
 ^^^^^^^^^^^^^
 
-The project uses static checks using fantastic `pre-commit <https://pre-commit.com/>`__. Every change is checked on CI and if it does not pass the tests it cannot be accepted. If you want to check locally then run following command to install pre-commit.
+CI runs static checks with `pre-commit <https://pre-commit.com/>`__.
+The setup step installs pre-commit as a development dependency.
 
 To turn on pre-commit checks for commit operations in git, enter:
 
 .. code-block:: console
 
-   pre-commit install
+   poetry run pre-commit install
 
 To run all checks on your staged files, enter:
 
 .. code-block:: console
 
-   pre-commit run
+   poetry run pre-commit run
 
 To run all checks on all files, enter:
 
 .. code-block:: console
 
-   pre-commit run --all-files
+   poetry run pre-commit run --all-files
 
 Pre-commit check results are also attached to your PR through integration with GitHub Actions.
 
