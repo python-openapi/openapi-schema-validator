@@ -537,6 +537,45 @@ class TestOAS30ValidatorValidate(BaseTestOASValidatorValidate):
         assert isinstance(exc_info.value.__cause__, expected_cause)
 
     @pytest.mark.parametrize(
+        "discipline, message",
+        [
+            ([1], "cannot be an array or object"),
+            ({"a": 1}, "cannot be an array or object"),
+            (5, "reference '#/components/schemas/5' could not be resolved"),
+        ],
+    )
+    def test_discriminator_non_string_value(self, discipline, message):
+        schema = {
+            "oneOf": [{"$ref": "#/components/schemas/MountainHiking"}],
+            "discriminator": {
+                "propertyName": "discipline",
+                "mapping": {
+                    "mountain_hiking": "#/components/schemas/MountainHiking",
+                },
+            },
+            "components": {
+                "schemas": {
+                    "MountainHiking": {
+                        "type": "object",
+                        "properties": {
+                            "discipline": {"type": "string"},
+                            "length": {"type": "integer"},
+                        },
+                        "required": ["discipline", "length"],
+                    },
+                },
+            },
+        }
+
+        validator = OAS30Validator(
+            schema,
+            format_checker=oas30_format_checker,
+        )
+
+        with pytest.raises(ValidationError, match=re.escape(message)):
+            validator.validate({"discipline": discipline, "length": 10})
+
+    @pytest.mark.parametrize(
         "schema_type",
         [
             "oneOf",
