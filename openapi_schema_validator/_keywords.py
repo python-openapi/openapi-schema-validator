@@ -1,7 +1,7 @@
 from collections.abc import Hashable
+from collections.abc import Iterator
+from collections.abc import Mapping
 from typing import Any
-from typing import Iterator
-from typing import Mapping
 from typing import cast
 
 from jsonschema._keywords import allOf as _allOf

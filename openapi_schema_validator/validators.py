@@ -1,7 +1,7 @@
+from collections.abc import Iterator
+from collections.abc import Mapping
 from functools import lru_cache
 from typing import Any
-from typing import Iterator
-from typing import Mapping
 from typing import cast
 
 from jsonschema import _keywords
