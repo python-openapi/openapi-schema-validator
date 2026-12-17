@@ -12,7 +12,7 @@ Use this as the default operating playbook when making changes.
 - Type checking: `mypy` with `strict = true`.
 - Formatting and imports: `black` and `isort`.
 - Extra static analysis: `deptry`.
-- Supported Python versions: 3.10, 3.11, 3.12, 3.13, 3.14.
+- Supported Python versions: 3.10, 3.11, 3.12, 3.13, 3.14, 3.15.
 
 ## Source Layout
 
@@ -143,7 +143,7 @@ Run commands from repository root.
 
 ## CI Parity Checklist
 
-- CI tests run on Python 3.10-3.14.
+- CI tests run on Python 3.10-3.15.
 - CI static checks run via `pre-commit`.
 - CI docs job builds Sphinx docs with warnings treated as errors.
 - Keep local validation aligned with `.github/workflows/`.

@@ -1,9 +1,9 @@
 from collections import OrderedDict
+from collections.abc import Hashable
+from collections.abc import Mapping
 from dataclasses import dataclass
 from threading import RLock
 from typing import Any
-from typing import Hashable
-from typing import Mapping
 
 from jsonschema.protocols import Validator
 
