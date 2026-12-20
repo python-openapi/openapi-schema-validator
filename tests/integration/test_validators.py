@@ -803,6 +803,32 @@ class TestOAS30ValidatorValidate(BaseTestOASValidatorValidate):
                 validator.validate({"testfield": None})
                 assert False
 
+    @pytest.mark.parametrize(
+        "additional_properties, expected_message",
+        [
+            (False, "Additional properties are not allowed"),
+            ({"type": "string"}, "is not of type 'string'"),
+        ],
+    )
+    def test_pattern_properties_do_not_relax_additional_properties(
+        self, validator_class, additional_properties, expected_message
+    ):
+        schema = {
+            "type": "object",
+            "properties": {"id": {"type": "string"}},
+            "patternProperties": {"^x-": {"type": "string"}},
+            "additionalProperties": additional_properties,
+        }
+        validator = validator_class(
+            schema,
+            format_checker=oas30_format_checker,
+        )
+
+        assert validator.validate({"id": "1"}) is None
+
+        with pytest.raises(ValidationError, match=expected_message):
+            validator.validate({"id": "1", "x-role": {"escalate": True}})
+
     def test_ref_ignores_sibling_keywords(self, validator_class):
         schema = {
             "$ref": "#/components/schemas/ItemTarget",

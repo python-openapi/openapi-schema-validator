@@ -9,7 +9,6 @@ from jsonschema._keywords import anyOf as _anyOf
 from jsonschema._keywords import oneOf as _oneOf
 from jsonschema._keywords import pattern as _pattern
 from jsonschema._utils import extras_msg
-from jsonschema._utils import find_additional_properties
 from jsonschema.exceptions import FormatError
 from jsonschema.exceptions import ValidationError
 from jsonschema.exceptions import _WrappedReferencingError
@@ -292,6 +291,22 @@ def write_required(
             yield ValidationError(f"{property!r} is a required property")
 
 
+def _find_additional_properties(
+    instance: Mapping[str, Any], schema: Mapping[str, Any]
+) -> Iterator[str]:
+    """
+    Yield the instance properties not covered by ``properties``.
+
+    OAS 3.0 has no ``patternProperties`` keyword, so unlike the jsonschema
+    helper a property is not exempt from ``additionalProperties`` just
+    because it matches one.
+    """
+    properties = schema.get("properties", {})
+    for property in instance:
+        if property not in properties:
+            yield property
+
+
 def additionalProperties(
     validator: Any,
     aP: Any,
@@ -301,7 +316,7 @@ def additionalProperties(
     if not validator.is_type(instance, "object"):
         return
 
-    extras = set(find_additional_properties(instance, schema))
+    extras = set(_find_additional_properties(instance, schema))
 
     if not extras:
         return
