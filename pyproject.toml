@@ -99,7 +99,7 @@ ecma-regex = ["regress"]
 
 [tool.poetry.group.dev.dependencies]
 black = ">=24.4,<27.0"
-isort = ">=5.13.2,<9.0.0"
+isort = ">=5.13.2,<10.0.0"
 pre-commit = "*"
 pytest = "^9"
 pytest-cov = "*"
