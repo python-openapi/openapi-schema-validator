@@ -380,6 +380,8 @@ class TestOAS30ValidatorValidate(BaseTestOASValidatorValidate):
             "SGVsbG8\n",
             "SGVsbG8_",
             "SGVsbG8-",
+            "SGVsbG8\u00e9",
+            "\u00e9\u00e9\u00e9\u00e9",
         ],
     )
     def test_string_format_byte_invalid(self, validator_class, value):
