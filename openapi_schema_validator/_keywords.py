@@ -298,7 +298,7 @@ def additionalProperties(
     instance: Any,
     schema: Mapping[str, Any],
 ) -> Iterator[ValidationError]:
-    if not validator.is_type(instance, "object"):
+    if not validator.is_type(instance, "object") or aP is True:
         return
 
     extras = set(find_additional_properties(instance, schema))

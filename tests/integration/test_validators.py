@@ -1,6 +1,7 @@
 import re
 import warnings
 from base64 import b64encode
+from collections.abc import Iterator
 from typing import Any
 from typing import cast
 from unittest.mock import patch
@@ -234,6 +235,22 @@ class TestOAS30ValidatorValidate(BaseTestOASValidatorValidate):
     @pytest.fixture
     def format_checker(self):
         return oas30_format_checker
+
+    def test_allow_additional_properties_without_iterating(self) -> None:
+        class NoIteration(dict[str, Any]):
+            def __iter__(self) -> Iterator[str]:
+                raise AssertionError("Unexpected property scan")
+
+        validator = OAS30Validator(
+            {
+                "properties": {"id": {"type": "integer"}},
+                "additionalProperties": True,
+            }
+        )
+        assert validator.validate(NoIteration(id=1, extra=True)) is None
+        with pytest.raises(ValidationError) as exc:
+            validator.validate(NoIteration(id="bad", extra=True))
+        assert list(exc.value.path) == ["id"]
 
     @pytest.mark.parametrize(
         "format,value",
