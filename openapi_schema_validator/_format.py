@@ -69,10 +69,11 @@ def is_binary_pragmatic(instance: object) -> bool:
 def is_byte(instance: object) -> bool:
     if not isinstance(instance, (str, bytes)):
         return True
-    if isinstance(instance, str):
-        instance = instance.encode("ascii", errors="strict")
 
     try:
+        if isinstance(instance, str):
+            # non-ASCII text raises UnicodeEncodeError, a ValueError
+            instance = instance.encode("ascii", errors="strict")
         b64decode(instance, validate=True)
     except (binascii.Error, ValueError):
         return False
