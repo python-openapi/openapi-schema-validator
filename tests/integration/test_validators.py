@@ -1530,21 +1530,25 @@ class TestOAS30StrictValidator:
         with pytest.raises(ValidationError):
             validator.validate(b"test")
 
-    def test_strict_binary_format_rejects_str(self):
-        """
-        Strict validator with binary format rejects strings.
-        Binary format is for bytes in OAS, not plain strings.
-        """
+    @pytest.mark.parametrize("value", ["not base64", "!!!!", "SGV!sbG8="])
+    def test_strict_binary_format_rejects_invalid_base64(
+        self, value: str
+    ) -> None:
         schema = {"type": "string", "format": "binary"}
         validator = OAS30StrictValidator(
             schema, format_checker=oas30_strict_format_checker
         )
 
-        # Binary format expects actual binary data (bytes in Python)
-        # Plain strings fail format validation because they are not valid base64
-        # Note: "test" is actually valid base64, so use "not base64" which is not
         with pytest.raises(ValidationError, match="is not a 'binary'"):
-            validator.validate("not base64")
+            validator.validate(value)
+
+    def test_strict_binary_format_accepts_base64(self) -> None:
+        schema = {"type": "string", "format": "binary"}
+        validator = OAS30StrictValidator(
+            schema, format_checker=oas30_strict_format_checker
+        )
+
+        validator.validate("SGVsbG8=")
 
     def test_strict_validator_ref_ignores_sibling_keywords(self):
         schema = {

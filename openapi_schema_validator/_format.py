@@ -52,9 +52,9 @@ def is_binary_strict(instance: object) -> bool:
         return False
     if isinstance(instance, str):
         try:
-            b64decode(instance)
+            b64decode(instance, validate=True)
             return True
-        except Exception:
+        except (binascii.Error, ValueError):
             return False
     return True
 
