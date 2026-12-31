@@ -141,6 +141,7 @@ def type(
         if schema.get("nullable") is True:
             return
         yield ValidationError("None for not nullable")
+        return
 
     # Pragmatic: allow bytes for binary format (common in Python use cases)
     if (
@@ -169,6 +170,7 @@ def strict_type(
         if schema.get("nullable") is True:
             return
         yield ValidationError("None for not nullable")
+        return
 
     if not validator.is_type(instance, data_type):
         data_repr = repr(data_type)

@@ -303,6 +303,23 @@ class TestOAS30ValidatorValidate(BaseTestOASValidatorValidate):
         with pytest.raises(ValidationError):
             validator.validate(value)
 
+    @pytest.mark.parametrize(
+        "validator_cls",
+        [OAS30Validator, OAS30StrictValidator],
+        ids=["default", "strict"],
+    )
+    def test_non_nullable_property_reports_one_type_error(
+        self, validator_cls: Any
+    ) -> None:
+        schema = {"properties": {"name": {"type": "string"}}}
+        validator = validator_cls(schema)
+
+        errors = list(validator.iter_errors({"name": None}))
+
+        assert len(errors) == 1
+        assert errors[0].message == "None for not nullable"
+        assert list(errors[0].path) == ["name"]
+
     @pytest.mark.parametrize("is_nullable", [True, False])
     def test_nullable_untyped(self, validator_class, is_nullable):
         schema = {"nullable": is_nullable}
