@@ -1068,6 +1068,45 @@ class TestOAS30ReadWriteValidatorValidate:
         ):
             default_validator.validate({"id": 1, "token": "tok"})
 
+    def test_required_read_only_via_ref(self):
+        # The readOnly lives in the referenced schema, not next to the
+        # $ref. A write must be allowed to omit the property, and must
+        # still be rejected when it sends it.
+        schema = {
+            "type": "object",
+            "required": ["token"],
+            "properties": {
+                "token": {"$ref": "#/components/schemas/ReadOnlyString"},
+            },
+            "components": {
+                "schemas": {
+                    "ReadOnlyString": {
+                        "type": "string",
+                        "readOnly": True,
+                    },
+                },
+            },
+        }
+        write_validator = OAS30WriteValidator(
+            schema,
+            format_checker=oas30_format_checker,
+        )
+        assert write_validator.validate({}) is None
+        with pytest.raises(
+            ValidationError,
+            match="Tried to write read-only property with tok",
+        ):
+            write_validator.validate({"token": "tok"})
+
+        read_validator = OAS30ReadValidator(
+            schema,
+            format_checker=oas30_format_checker,
+        )
+        with pytest.raises(
+            ValidationError, match="'token' is a required property"
+        ):
+            read_validator.validate({})
+
 
 class TestOAS31ValidatorFormatChecker:
     @pytest.fixture

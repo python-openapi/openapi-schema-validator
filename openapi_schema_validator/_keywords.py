@@ -232,6 +232,36 @@ def items(
         yield from validator.descend(item, items, path=index)
 
 
+
+def _property_schema(
+    validator: Any, prop_schema: Any
+) -> Mapping[str, Any]:
+    # In OAS 3.0 the keywords next to a $ref are ignored, so
+    # readOnly/writeOnly have to be read from the referenced schema.
+    # Only local references can be followed here; anything else keeps
+    # the previous behaviour of not exempting the property.
+    seen: set[str] = set()
+    while isinstance(prop_schema, Mapping) and "$ref" in prop_schema:
+        ref = prop_schema["$ref"]
+        if (
+            not isinstance(ref, str)
+            or not ref.startswith("#/")
+            or ref in seen
+        ):
+            return {}
+        seen.add(ref)
+        target: Any = getattr(validator, "schema", None)
+        for part in ref[2:].split("/"):
+            part = part.replace("~1", "/").replace("~0", "~")
+            if not isinstance(target, Mapping) or part not in target:
+                return {}
+            target = target[part]
+        prop_schema = target
+    if isinstance(prop_schema, Mapping):
+        return prop_schema
+    return {}
+
+
 def required(
     validator: Any,
     required: list[str],
@@ -243,7 +273,8 @@ def required(
     for property in required:
         if property not in instance:
             prop_schema = schema.get("properties", {}).get(property)
-            if prop_schema and "$ref" not in prop_schema:
+            prop_schema = _property_schema(validator, prop_schema)
+            if prop_schema:
                 read_only = prop_schema.get("readOnly", False)
                 write_only = prop_schema.get("writeOnly", False)
                 if (
@@ -267,7 +298,8 @@ def read_required(
     for property in required:
         if property not in instance:
             prop_schema = schema.get("properties", {}).get(property)
-            if prop_schema and "$ref" not in prop_schema:
+            prop_schema = _property_schema(validator, prop_schema)
+            if prop_schema:
                 write_only = prop_schema.get("writeOnly", False)
                 if getattr(validator, "read", True) and write_only:
                     continue
@@ -285,7 +317,8 @@ def write_required(
     for property in required:
         if property not in instance:
             prop_schema = schema.get("properties", {}).get(property)
-            if prop_schema and "$ref" not in prop_schema:
+            prop_schema = _property_schema(validator, prop_schema)
+            if prop_schema:
                 read_only = prop_schema.get("readOnly", False)
                 if read_only:
                     continue
