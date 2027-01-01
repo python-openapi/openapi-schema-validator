@@ -23,25 +23,46 @@ class ValidatorCache:
 
     def _freeze_value(self, value: Any) -> Hashable:
         if isinstance(value, dict):
-            return tuple(
-                sorted(
-                    (str(key), self._freeze_value(item))
-                    for key, item in value.items()
-                )
+            return (
+                "dict",
+                tuple(
+                    sorted(
+                        (
+                            (
+                                type(key).__name__,
+                                self._freeze_value(key),
+                                self._freeze_value(item),
+                            )
+                            for key, item in value.items()
+                        ),
+                        key=repr,
+                    )
+                ),
             )
         if isinstance(value, list):
-            return tuple(self._freeze_value(item) for item in value)
+            return (
+                "list",
+                tuple(self._freeze_value(item) for item in value),
+            )
         if isinstance(value, tuple):
-            return tuple(self._freeze_value(item) for item in value)
+            return (
+                "tuple",
+                tuple(self._freeze_value(item) for item in value),
+            )
         if isinstance(value, set):
-            return tuple(
-                sorted(
-                    (self._freeze_value(item) for item in value),
-                    key=repr,
-                )
+            return (
+                "set",
+                tuple(
+                    sorted(
+                        (self._freeze_value(item) for item in value),
+                        key=repr,
+                    )
+                ),
             )
         if isinstance(value, (str, bytes, int, float, bool, type(None))):
-            return value
+            # Tag the type so that e.g. False and 0, or True and 1,
+            # do not collide in the cache fingerprint.
+            return (type(value).__name__, value)
         return ("id", id(value))
 
     def _schema_fingerprint(self, schema: Mapping[str, Any]) -> Hashable:

@@ -433,3 +433,14 @@ def test_validate_oas30_ignores_ref_siblings_while_oas31_oas32_apply_them():
                 cls=validator_cls,
                 enforce_properties_required=True,
             )
+
+
+def test_validate_cache_does_not_skip_schema_check_on_collision():
+    # additionalProperties=False is valid, 0 is not, but False == 0, so
+    # the two schemas must not share a cache fingerprint.
+    validate({}, {"type": "object", "additionalProperties": False})
+    with pytest.raises(SchemaError):
+        validate({}, {"type": "object", "additionalProperties": 0})
+    validate({}, {"type": "object", "additionalProperties": True})
+    with pytest.raises(SchemaError):
+        validate({}, {"type": "object", "additionalProperties": 1})
