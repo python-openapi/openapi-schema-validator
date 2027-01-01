@@ -20,7 +20,11 @@ from openapi_schema_validator._regex import search as regex_search
 
 
 def handle_discriminator(
-    validator: Any, _: Any, instance: Any, schema: Mapping[str, Any]
+    validator: Any,
+    composition: list[Mapping[str, Any]],
+    instance: Any,
+    schema: Mapping[str, Any],
+    composition_kind: str = "anyOf",
 ) -> Iterator[ValidationError]:
     """
     Handle presence of discriminator in anyOf, oneOf and allOf.
@@ -68,6 +72,15 @@ def handle_discriminator(
         )
         return
 
+    branch_refs = {
+        branch["$ref"]
+        for branch in composition
+        if isinstance(branch, Mapping) and isinstance(branch.get("$ref"), str)
+    }
+    # A mapping value may be a plain schema name rather than a reference.
+    if f"#/components/schemas/{ref}" in branch_refs:
+        ref = f"#/components/schemas/{ref}"
+
     try:
         validator._validate_reference(ref=ref, instance=instance)
     except _WrappedReferencingError:
@@ -76,6 +89,27 @@ def handle_discriminator(
             context=[],
         )
         return
+
+    if ref not in branch_refs:
+        # The discriminator selected a schema that is not one of the
+        # composition branches (for example an unrelated component that
+        # happens to share the discriminator value as its name).  It must
+        # not replace the composition, so validate the composition itself.
+        handlers = {"anyOf": _anyOf, "oneOf": _oneOf, "allOf": _allOf}
+        yield from cast(
+            Iterator[ValidationError],
+            handlers[composition_kind](
+                validator, composition, instance, schema
+            ),
+        )
+        return
+
+    if composition_kind == "allOf":
+        # Inline allOf branches are requirements in their own right, not
+        # alternatives to the discriminated schema, so they still apply.
+        for branch in composition:
+            if "$ref" not in branch:
+                yield from validator.descend(instance, branch)
 
     yield from validator.descend(instance, {"$ref": ref})
 
@@ -92,7 +126,9 @@ def anyOf(
             _anyOf(validator, anyOf, instance, schema),
         )
     else:
-        yield from handle_discriminator(validator, anyOf, instance, schema)
+        yield from handle_discriminator(
+            validator, anyOf, instance, schema, "anyOf"
+        )
 
 
 def oneOf(
@@ -107,7 +143,9 @@ def oneOf(
             _oneOf(validator, oneOf, instance, schema),
         )
     else:
-        yield from handle_discriminator(validator, oneOf, instance, schema)
+        yield from handle_discriminator(
+            validator, oneOf, instance, schema, "oneOf"
+        )
 
 
 def allOf(
@@ -122,7 +160,9 @@ def allOf(
             _allOf(validator, allOf, instance, schema),
         )
     else:
-        yield from handle_discriminator(validator, allOf, instance, schema)
+        yield from handle_discriminator(
+            validator, allOf, instance, schema, "allOf"
+        )
 
 
 def type(
