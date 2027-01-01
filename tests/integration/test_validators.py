@@ -708,6 +708,77 @@ class TestOAS30ValidatorValidate(BaseTestOASValidatorValidate):
             result = validator.validate({"discipline": "other"})
             assert False
 
+    @pytest.mark.parametrize("schema_type", ["anyOf", "oneOf", "allOf"])
+    def test_discriminator_value_outside_composition(self, schema_type):
+        # "Admin" exists as a component but is not a composition branch,
+        # so it must not replace the Cat/Dog composition.
+        schema = {
+            schema_type: [
+                {"$ref": "#/components/schemas/Cat"},
+                {"$ref": "#/components/schemas/Dog"},
+            ],
+            "discriminator": {"propertyName": "pet_type"},
+            "components": {
+                "schemas": {
+                    "Cat": {
+                        "type": "object",
+                        "properties": {
+                            "pet_type": {"type": "string"},
+                            "meow": {"type": "boolean"},
+                        },
+                        "required": ["pet_type", "meow"],
+                    },
+                    "Dog": {
+                        "type": "object",
+                        "properties": {
+                            "pet_type": {"type": "string"},
+                            "bark": {"type": "boolean"},
+                        },
+                        "required": ["pet_type", "bark"],
+                    },
+                    "Admin": {
+                        "type": "object",
+                        "properties": {"pet_type": {"type": "string"}},
+                        "required": ["pet_type"],
+                    },
+                },
+            },
+        }
+        validator = OAS30Validator(schema, format_checker=oas30_format_checker)
+
+        with pytest.raises(ValidationError):
+            validator.validate({"pet_type": "Admin"})
+
+        # A branch selected by the discriminator still validates.
+        validator.validate({"pet_type": "Cat", "meow": True})
+
+    def test_discriminator_allof_inline_branch_still_applies(self):
+        schema = {
+            "allOf": [
+                {"type": "object", "required": ["x"]},
+                {"$ref": "#/components/schemas/Cat"},
+            ],
+            "discriminator": {"propertyName": "pet_type"},
+            "components": {
+                "schemas": {
+                    "Cat": {
+                        "type": "object",
+                        "properties": {
+                            "pet_type": {"type": "string"},
+                            "meow": {"type": "boolean"},
+                        },
+                        "required": ["pet_type", "meow"],
+                    },
+                },
+            },
+        }
+        validator = OAS30Validator(schema, format_checker=oas30_format_checker)
+
+        with pytest.raises(ValidationError, match="'x' is a required"):
+            validator.validate({"pet_type": "Cat", "meow": True})
+
+        validator.validate({"pet_type": "Cat", "meow": True, "x": 1})
+
     @pytest.mark.parametrize("is_nullable", [True, False])
     def test_nullable_ref(self, validator_class, is_nullable):
         """
