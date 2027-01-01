@@ -332,6 +332,13 @@ class TestOAS30ValidatorValidate(BaseTestOASValidatorValidate):
 
         assert result is None
 
+    def test_not_nullable_none_single_error(self, validator_class):
+        schema = {"type": "string"}
+        validator = validator_class(schema)
+        errors = list(validator.iter_errors(None))
+        assert len(errors) == 1
+        assert errors[0].message == "None for not nullable"
+
     def test_nullable_enum_without_none(self, validator_class):
         schema = {"type": "integer", "nullable": True, "enum": [1, 2, 3]}
         validator = validator_class(schema)
